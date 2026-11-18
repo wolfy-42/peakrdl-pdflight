@@ -23,13 +23,16 @@
 #                the title page title/name/desc in dark blue
 #                2026-11-03 / DV - 0.1.1: every block (addrmap/regfile below the top) starts on a
 #                new page; table of contents entries in dark blue
+#                2026-11-18 / PR - written with object streams (pikepdf): about 60% smaller
 #--------------------------------------------------------------------------------------------------
 
 import datetime
+import io
 import os
 from importlib.metadata import version
 from xml.sax.saxutils import escape
 
+import pikepdf
 from reportlab.graphics.shapes import Drawing, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, letter
@@ -69,6 +72,15 @@ def prop_text(node, prop):
     instance name)."""
     value = node.get_property(prop, default=None)
     return " ".join(value.split()) if value else ""
+
+
+def compact(pdf_data, path):
+    """Write the PDF in pdf_data (a file object) to path with object streams (PDF 1.5).
+    reportlab compresses the page contents but writes every other object (links, bookmarks,
+    page dictionaries) and the cross-reference table as plain text, which in a large map is
+    most of the file."""
+    with pikepdf.open(pdf_data) as pdf:
+        pdf.save(path, object_stream_mode=pikepdf.ObjectStreamMode.generate)
 
 
 # PeakRDL modules named in the footer, with their installed versions
@@ -130,7 +142,9 @@ class PdfExporter:
         nodes = [n for n in top_node.descendants(unroll=True) if isinstance(n, AddressableNode)]
         self.digits = len("%X" % max([n.absolute_address for n in nodes] + [0]))
 
-        doc = Doc(path, pagesize=PAGE_SIZES[page_size], leftMargin=MARGIN, rightMargin=MARGIN,
+        # reportlab writes to memory (only its final pass saves); compact() writes the file
+        pdf_data = io.BytesIO()
+        doc = Doc(pdf_data, pagesize=PAGE_SIZES[page_size], leftMargin=MARGIN, rightMargin=MARGIN,
                   topMargin=MARGIN, bottomMargin=MARGIN, title=title, author="")
         doc.addPageTemplates([PageTemplate(id="page", onPage=doc.decorate, frames=[
             Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="frame")])])
@@ -178,6 +192,8 @@ class PdfExporter:
         self.story += [Paragraph('<a name="toc"/>Contents', contents_style), toc, PageBreak()]
         self.section(top_node, "1", None, 0)
         doc.multiBuild(self.story, canvasmaker=TotalCanvas)
+        pdf_data.seek(0)
+        compact(pdf_data, path)
 
     def addr(self, node):
         return hx(node.absolute_address, self.digits)

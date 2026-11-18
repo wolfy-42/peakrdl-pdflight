@@ -28,6 +28,7 @@ dependencies = [
     "systemrdl-compiler",
     "peakrdl-cli",
     "reportlab==5.1.0",     # pinned: the recorded version
+    "pikepdf==10.18.2",     # pinned: the recorded version; rewrites the PDF with object streams
 ]
 
 [project.urls]
