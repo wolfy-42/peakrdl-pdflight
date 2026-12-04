@@ -23,7 +23,7 @@
 #                the title page title/name/desc in dark blue
 #                2026-11-03 / DV - 0.1.1: every block (addrmap/regfile below the top) starts on a
 #                new page; table of contents entries in dark blue
-#                2026-11-18 / PR - written with object streams (pikepdf): about 60% smaller
+#                2026-11-18 / PR - 0.1.2: written with object streams (pikepdf): about 60% smaller
 #--------------------------------------------------------------------------------------------------
 
 import datetime
