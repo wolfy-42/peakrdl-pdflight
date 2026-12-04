@@ -13,7 +13,8 @@
 # peakrdl-pdflight
 
 A [PeakRDL](https://github.com/SystemRDL/PeakRDL) exporter that writes a SystemRDL register map
-as a PDF (with [reportlab](https://www.reportlab.com/)).
+as a PDF (with [reportlab](https://www.reportlab.com/), compacted with
+[pikepdf](https://github.com/pikepdf/pikepdf)).
 
 ## Install
 
