@@ -18,7 +18,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "peakrdl-pdflight"
-version = "0.1.1"
+dynamic = ["version"]     # from src/peakrdl_pdflight/__about__.py
 description = "PeakRDL exporter: register map documentation as a PDF"
 readme = "README.md"
 license = {text = "Apache-2.0 OR MIT"}
@@ -36,3 +36,6 @@ Repository = "https://github.com/wolfy-42/peakrdl-pdflight"
 
 [project.entry-points."peakrdl.exporters"]
 pdflight = "peakrdl_pdflight.__peakrdl__:Exporter"
+
+[tool.setuptools.dynamic]
+version = {attr = "peakrdl_pdflight.__about__.__version__"}

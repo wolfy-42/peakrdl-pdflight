@@ -10,6 +10,5 @@
 # Updated      : yyyy-mm-dd / author - comments
 #--------------------------------------------------------------------------------------------------
 
+from .__about__ import __version__
 from .exporter import PdfExporter
-
-__version__ = "0.1.1"
