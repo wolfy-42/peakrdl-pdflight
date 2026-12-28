@@ -1,0 +1,19 @@
+//--------------------------------------------------------------------------------------------------
+//
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//
+// Project      : peakrdl-pdflight
+// Author       : wolfy-42
+// Created      : 2026-12-27
+//--------------------------------------------------------------------------------------------------
+// Description  : Test map for the PeakRDL-regblock user-defined properties rd_swacc and
+//                wr_swacc. Compile PeakRDL-regblock/hdl-src/regblock_udps.rdl first.
+// Updated      : yyyy-mm-dd / author - comments
+//--------------------------------------------------------------------------------------------------
+
+addrmap access_udp_test {
+    reg {
+        field { sw = r; hw = w; rd_swacc; } F_RD_SWACC[0:0];
+        field { sw = w; hw = r; wr_swacc; } F_WR_SWACC[1:1];
+    } strobes @ 0x0;
+};

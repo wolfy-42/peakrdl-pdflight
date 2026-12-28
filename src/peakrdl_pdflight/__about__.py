@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
 # Project      : FPGA Project Template
-# Author       : DV
+# Author       : wolfy-42
 # Created      : 2026-11-18
 #--------------------------------------------------------------------------------------------------
 # Description  : The version of peakrdl-pdflight, the single place it is set. pyproject.toml reads
@@ -12,4 +12,4 @@
 # Updated      : yyyy-mm-dd / author - comments
 #--------------------------------------------------------------------------------------------------
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"

@@ -3,11 +3,12 @@
  SPDX-License-Identifier: Apache-2.0 OR MIT
 
  Project      : FPGA Project Template
- Author       : DV
+ Author       : wolfy-42
  Created      : 2026-11-02
 ----------------------------------------------------------------------------------------------------
  Description  : Readme of peakrdl-pdflight.
- Updated      : yyyy-mm-dd / author - comments
+ Updated      : 2026-12-27 / wolfy-42 - 0.2.0: software access keywords, access key row,
+                access legend; tests; docs
 --------------------------------------------------------------------------------------------------->
 
 # peakrdl-pdflight
@@ -31,6 +32,10 @@ as a PDF (with [reportlab](https://www.reportlab.com/), compacted with
 
 - Title page (title, top RDL file name, top name and desc, generation time), table of
   contents, PDF bookmarks. Footer: PeakRDL modules used and "Page N of M".
+- Access legend page after the contents: every software side-effect keyword (`rw1`,
+  `w1`, `rclr`, `rset`, `ruser`, `woclr`, `woset`, `wot`, `wzc`, `wzs`, `wzt`, `wclr`,
+  `wset`, `wuser`, `singlepulse`, `swwe`, `swwel`, `swmod`, `swacc`, `rd_swacc`,
+  `wr_swacc`) with a short and an extended description and an RDL example.
 - One numbered section per block, memory and register (`1`, `1.x`, `1.x.y`, ...); heading
   `<num> <address> <instance name> Size: <size>`; blocks and memories show
   `<start> - <last>` instead of the address; the top has no address.
@@ -39,10 +44,27 @@ as a PDF (with [reportlab](https://www.reportlab.com/), compacted with
 - Registers: description, a bit drawing (32 bits per row, field names where they fit
   at 4 points or more, otherwise left out) and a field table
   (Bits, Name, SW access, HW access, Reset, Description; unused bits as Reserved rows).
+- SW access: the `sw` value followed by the field's software side-effect keywords, e.g.
+  `rw, woclr`, `r, rclr`, `rw, rclr, woset`, `rw, swwel = top.lock_ctrl.LOCK`. A field
+  table that uses any of them ends with an "Access key" row giving their short
+  descriptions, plus a warning for `rw1`/`w1` or `singlepulse` combined with an
+  `onwrite` value (no defined behaviour).
 - Every section links up to its parent and back to the table of contents.
 - Every block below the top starts on a new page; numbered headings and table of contents
   entries are dark blue.
 - Hex numbers in capitals; addresses zero-padded to the widest address.
+
+## Tests
+
+From the `dev/tools/peakrdl` folder (needs `pdftotext` from poppler-utils):
+
+    venv/bin/python -m unittest discover -s peakrdl-pdflight/tests -v
+
+## Docs
+
+`docs/peakrdl_register_properties.md` lists the SystemRDL register and field properties
+and how each PeakRDL tool supports them; `docs/peakrdl_register_properties_to_doc.md`
+lists the properties shown next to the software access in the documentation.
 
 ## Repository
 

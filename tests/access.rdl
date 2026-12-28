@@ -1,0 +1,57 @@
+//--------------------------------------------------------------------------------------------------
+//
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+//
+// Project      : peakrdl-pdflight
+// Author       : wolfy-42
+// Created      : 2026-12-27
+//--------------------------------------------------------------------------------------------------
+// Description  : Test map for the software access text: one field per built-in software
+//                side-effect keyword, two odd combinations, a reference, user effects in an
+//                external register and a register with plain r / rw / w fields only.
+// Updated      : yyyy-mm-dd / author - comments
+//--------------------------------------------------------------------------------------------------
+
+addrmap access_test {
+    name = "Access test";
+
+    reg {
+        field { sw = rw; hw = r; } UNLOCK[0:0] = 0;
+        field { sw = rw; hw = r; } LOCK[1:1] = 0;
+    } lock_ctrl @ 0x0;
+
+    reg {
+        field { sw = r;   hw = w; rclr; }               F_RCLR[0:0];
+        field { sw = r;   hw = w; rset; }               F_RSET[1:1];
+        field { sw = rw;  hw = r; woclr; }              F_WOCLR[2:2];
+        field { sw = rw;  hw = r; woset; }              F_WOSET[3:3];
+        field { sw = rw;  hw = r; onwrite = wot; }      F_WOT[4:4];
+        field { sw = rw;  hw = r; onwrite = wzc; }      F_WZC[5:5];
+        field { sw = rw;  hw = r; onwrite = wzs; }      F_WZS[6:6];
+        field { sw = rw;  hw = r; onwrite = wzt; }      F_WZT[7:7];
+        field { sw = rw;  hw = r; onwrite = wclr; }     F_WCLR[8:8];
+        field { sw = rw;  hw = r; onwrite = wset; }     F_WSET[9:9];
+        field { sw = rw;  hw = r; singlepulse; }        F_PULSE[10:10] = 0;
+        field { sw = rw;  hw = r; swwe; }               F_SWWE[11:11];
+        field { sw = rw;  hw = r; }                     F_SWWEL[12:12];   // swwel set below
+        field { sw = rw;  hw = r; swmod; }              F_SWMOD[13:13];
+        field { sw = rw;  hw = r; swacc; }              F_SWACC[14:14];
+        field { sw = rw;  hw = r; rclr; woset; }        F_RCLR_WOSET[15:15];
+        field { sw = rw1; hw = r; woclr; }              F_RW1_WOCLR[16:16];
+        field { sw = w1;  hw = r; }                     F_W1[17:17];
+    } effects @ 0x4;
+
+    external reg {
+        field { sw = r;  hw = w; onread = ruser; }  F_RUSER[0:0];
+        field { sw = rw; hw = r; onwrite = wuser; } F_WUSER[1:1];
+    } user_ext @ 0x8;
+
+    reg {
+        field { sw = r;  hw = w; } F_R[0:0];
+        field { sw = rw; hw = r; } F_RW[1:1];
+        field { sw = w;  hw = r; } F_W[2:2];
+    } plain @ 0xC;
+
+    // a reference to another instance needs a dynamic assignment after both instances
+    effects.F_SWWEL->swwel = lock_ctrl.LOCK;
+};
