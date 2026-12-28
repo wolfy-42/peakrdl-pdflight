@@ -49,3 +49,5 @@ All rules for peakrdl-pdflight, as one numbered list.
 20. **Author text in file headers is `wolfy-42`** (`Author : wolfy-42`, `Updated : yyyy-mm-dd / wolfy-42 - ...`). Other contributors' existing initials stay as they are.
 
 21. **Tests use the standard library `unittest`** (`python -m unittest discover -s tests`), run with the Python of the peakrdl venv.
+
+22. **Use a sub-agent for any task expected to take longer than about 10 seconds.** Hand it the goal, the files to look at and the constraints (these rules apply to its work too); the main session keeps the conversation with the user, makes no decision on the user's behalf and reports the sub-agent's result. Only actions that take less than about 10 seconds are done directly in the main session.

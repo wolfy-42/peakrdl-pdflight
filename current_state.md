@@ -26,10 +26,16 @@ session.
 - `pikepdf` installed in `dev/tools/peakrdl/venv` (`make install_local`).
 
 ## In-progress work
-- Push not done yet: needs the user's OK for the force-push of the rewritten `main`
-  and tags `v0.1.0`/`v0.1.1`, and the push of `v0.2.0`.
-- After `v0.2.0` is pushed, peakrdl_ai_installation_manager's `install_peakrdl.py`
-  pin (still `v0.1.1`) and `peakrdl_repos.zip` are updated there.
+(none)
+
+## Done 2026-12-27
+- Access legend got an Effect column ("<trigger> → <result>") and coloured RDL
+  examples with one statement per line (commit `7a0d13f`, tag `v0.2.0` moved there).
+- Pushed with the user's OK: rewritten `main` (force, with lease), tags
+  `v0.1.0`/`v0.1.1` (force) and `v0.2.0`. Old hashes (incl. Paul Roukema's commits
+  and PR #1) no longer match; other clones need a re-clone or reset.
+- peakrdl_ai_installation_manager now pins `v0.2.0` and its `peakrdl_repos.zip`
+  holds 0.2.0.
 
 ## Notes for next session
 (none)
