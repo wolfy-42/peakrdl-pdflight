@@ -38,7 +38,7 @@ All rules for peakrdl-pdflight, as one numbered list.
 
 16. **Access key row:** every field table that uses a side-effect keyword ends with one row spanning all columns, 7 pt: `Access key: <keyword> = <short description>; ...`, keywords in legend order. Plain `r`, `w`, `rw` are not explained. A field with `rw1`/`w1` plus an `onwrite`, or `singlepulse` plus an `onwrite`, gets a warning in that row.
 
-17. **Access legend:** an unnumbered "Access legend" section on its own page after the table of contents, in the table of contents and bookmarks, lists all side-effect keywords with an extended description and an RDL example. It is always generated (no switch).
+17. **Access legend:** an unnumbered "Access legend" section on its own page after the table of contents, in the table of contents and bookmarks, lists all side-effect keywords in a table Keyword | Effect | Description | RDL example. Effect is written `<trigger> → <result>` (e.g. `SW write → bits written 1 are cleared`). Description holds the short description in bold and an extended description. RDL examples have one statement per line, 4-space indent, coloured: `field {`/`}` dark blue bold, property names dark magenta, values dark green, instance name and bit range black bold. It is always generated (no switch).
 
 ## Repository
 

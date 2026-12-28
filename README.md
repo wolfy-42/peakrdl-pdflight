@@ -35,7 +35,9 @@ as a PDF (with [reportlab](https://www.reportlab.com/), compacted with
 - Access legend page after the contents: every software side-effect keyword (`rw1`,
   `w1`, `rclr`, `rset`, `ruser`, `woclr`, `woset`, `wot`, `wzc`, `wzs`, `wzt`, `wclr`,
   `wset`, `wuser`, `singlepulse`, `swwe`, `swwel`, `swmod`, `swacc`, `rd_swacc`,
-  `wr_swacc`) with a short and an extended description and an RDL example.
+  `wr_swacc`) with its effect (`<trigger> → <result>`, e.g. `SW read → whole field
+  cleared`), a short and an extended description and an RDL example (one statement per
+  line, coloured).
 - One numbered section per block, memory and register (`1`, `1.x`, `1.x.y`, ...); heading
   `<num> <address> <instance name> Size: <size>`; blocks and memories show
   `<start> - <last>` instead of the address; the top has no address.

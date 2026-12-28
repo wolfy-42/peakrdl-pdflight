@@ -27,7 +27,8 @@
 #                2026-12-27 / wolfy-42 - 0.2.0: the SW access column lists the software access
 #                keywords (sw, onread, onwrite, singlepulse, swwe/swwel, swmod, swacc,
 #                rd_swacc, wr_swacc); every field table that uses one ends with an access key
-#                row; an access legend page after the contents explains all of them
+#                row; an access legend page after the contents explains all of them (Effect
+#                column "<trigger> → <result>", RDL examples one statement per line, coloured)
 #--------------------------------------------------------------------------------------------------
 
 import datetime
@@ -45,7 +46,7 @@ from reportlab.lib.units import inch
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (BaseDocTemplate, Frame, KeepTogether, PageBreak, PageTemplate,
-                                Paragraph, Spacer, Table, TableStyle)
+                                Paragraph, Spacer, Table, TableStyle, XPreformatted)
 from reportlab.platypus.tableofcontents import TableOfContents
 from systemrdl.node import AddressableNode, MemNode, RegNode
 from systemrdl.rdltypes import NoValue
@@ -80,108 +81,165 @@ def prop_text(node, prop):
 
 
 # Software access keywords explained in the access key rows and the access legend, in legend
-# order: (keyword, short description, extended description, RDL example). Plain r, w and rw
-# need no explanation and are not listed.
+# order: (keyword, effect "<trigger> → <result>", short description, extended description,
+# RDL example with one statement per line). Plain r, w and rw need no explanation and are not
+# listed.
 ACCESS_KEYS = [
-    ("rw1", "readable; can be written once after reset",
-     "Software can read the field and can write it only once after reset; later writes are "
-     "ignored until the next reset. Set with sw = rw1.",
-     "field { sw = rw1; hw = r; } CFG[7:0];"),
-    ("w1", "write-only; can be written once after reset",
-     "Software can write the field only once after reset and cannot read it (reads return 0). "
-     "Set with sw = w1.",
-     "field { sw = w1; hw = r; } KEY[31:0];"),
-    ("rclr", "reading clears the field",
-     "A software read returns the current value, then the field is cleared to 0. Typical for "
-     "status bits and event counters that clear when read. Needs a readable field (sw = r or "
-     "rw). Same as onread = rclr.",
-     "field { sw = r; hw = w; rclr; } ERR_CNT[7:0];"),
-    ("rset", "reading sets all bits of the field",
-     "A software read returns the current value, then every bit of the field is set to 1. "
-     "Needs a readable field. Same as onread = rset.",
-     "field { sw = r; hw = w; rset; } BUSY[0:0];"),
-    ("ruser", "reading has a user-defined side effect (see the description)",
-     "A software read has a side effect that is implemented by the user's own logic outside "
-     "the generated register block; the field description says what it is. Only allowed on a "
-     "field of an external register.",
-     "field { sw = r; hw = w; onread = ruser; } POP[31:0];"),
-    ("woclr", "writing 1 to a bit clears it, writing 0 leaves it unchanged",
-     "Each bit written with 1 is cleared to 0; each bit written with 0 keeps its value (W1C). "
-     "The usual way to acknowledge sticky status and interrupt bits. Needs a writable field. "
-     "Same as onwrite = woclr.",
-     "field { sw = rw; hw = w; level intr; woclr; } DONE[0:0];"),
-    ("woset", "writing 1 to a bit sets it, writing 0 leaves it unchanged",
-     "Each bit written with 1 is set to 1; each bit written with 0 keeps its value (W1S). "
-     "Needs a writable field. Same as onwrite = woset.",
-     "field { sw = rw; hw = r; woset; } START[0:0];"),
-    ("wot", "writing 1 to a bit toggles it, writing 0 leaves it unchanged",
+    ("rw1", "SW write → field changes, only the first write after reset",
+     "readable; can be written once after reset",
+     "Software can read the field and can write it only once after reset; later writes "
+     "are ignored until the next reset. Set with sw = rw1.",
+     "field {\n" "    sw = rw1;\n" "    hw = r;\n" "} CFG[7:0];"),
+    ("w1", "SW write → field changes, only the first write after reset",
+     "write-only; can be written once after reset",
+     "Software can write the field only once after reset and cannot read it (reads return"
+     " 0). Set with sw = w1.",
+     "field {\n" "    sw = w1;\n" "    hw = r;\n" "} KEY[31:0];"),
+    ("rclr", "SW read → whole field cleared",
+     "reading clears the field",
+     "A software read returns the current value, then the field is cleared to 0. Typical "
+     "for status bits and event counters that clear when read. Needs a readable field (sw"
+     " = r or rw). Same as onread = rclr.",
+     "field {\n" "    sw = r;\n" "    hw = w;\n" "    rclr;\n" "} ERR_CNT[7:0];"),
+    ("rset", "SW read → whole field set to all 1s",
+     "reading sets all bits of the field",
+     "A software read returns the current value, then every bit of the field is set to 1."
+     " Needs a readable field. Same as onread = rset.",
+     "field {\n" "    sw = r;\n" "    hw = w;\n" "    rset;\n" "} BUSY[0:0];"),
+    ("ruser", "SW read → user logic outside the register block",
+     "reading has a user-defined side effect (see the description)",
+     "A software read has a side effect that is implemented by the user's own logic "
+     "outside the generated register block; the field description says what it is. Only "
+     "allowed on a field of an external register.",
+     "field {\n" "    sw = r;\n" "    hw = w;\n" "    onread = ruser;\n" "} POP[31:0];"),
+    ("woclr", "SW write → bits written 1 are cleared",
+     "writing 1 to a bit clears it, writing 0 leaves it unchanged",
+     "Each bit written with 1 is cleared to 0; each bit written with 0 keeps its value "
+     "(W1C). The usual way to acknowledge sticky status and interrupt bits. Needs a "
+     "writable field. Same as onwrite = woclr.",
+     "field {\n" "    sw = rw;\n" "    hw = w;\n" "    level intr;\n" "    woclr;\n" "} DONE[0:0];"),
+    ("woset", "SW write → bits written 1 are set",
+     "writing 1 to a bit sets it, writing 0 leaves it unchanged",
+     "Each bit written with 1 is set to 1; each bit written with 0 keeps its value (W1S)."
+     " Needs a writable field. Same as onwrite = woset.",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    woset;\n" "} START[0:0];"),
+    ("wot", "SW write → bits written 1 change state",
+     "writing 1 to a bit toggles it, writing 0 leaves it unchanged",
      "Each bit written with 1 changes state (0 becomes 1, 1 becomes 0) and keeps the new "
      "value; each bit written with 0 keeps its value (W1T). It is not a pulse. Needs a "
      "writable field.",
-     "field { sw = rw; hw = r; onwrite = wot; } LED[3:0];"),
-    ("wzc", "writing 0 to a bit clears it, writing 1 leaves it unchanged",
-     "Each bit written with 0 is cleared to 0; each bit written with 1 keeps its value (W0C). "
-     "Needs a writable field.",
-     "field { sw = rw; hw = w; onwrite = wzc; } FLAGS[7:0];"),
-    ("wzs", "writing 0 to a bit sets it, writing 1 leaves it unchanged",
-     "Each bit written with 0 is set to 1; each bit written with 1 keeps its value (W0S). "
-     "Needs a writable field.",
-     "field { sw = rw; hw = r; onwrite = wzs; } MASK[7:0];"),
-    ("wzt", "writing 0 to a bit toggles it, writing 1 leaves it unchanged",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    onwrite = wot;\n" "} LED[3:0];"),
+    ("wzc", "SW write → bits written 0 are cleared",
+     "writing 0 to a bit clears it, writing 1 leaves it unchanged",
+     "Each bit written with 0 is cleared to 0; each bit written with 1 keeps its value "
+     "(W0C). Needs a writable field.",
+     "field {\n" "    sw = rw;\n" "    hw = w;\n" "    onwrite = wzc;\n" "} FLAGS[7:0];"),
+    ("wzs", "SW write → bits written 0 are set",
+     "writing 0 to a bit sets it, writing 1 leaves it unchanged",
+     "Each bit written with 0 is set to 1; each bit written with 1 keeps its value (W0S)."
+     " Needs a writable field.",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    onwrite = wzs;\n" "} MASK[7:0];"),
+    ("wzt", "SW write → bits written 0 change state",
+     "writing 0 to a bit toggles it, writing 1 leaves it unchanged",
      "Each bit written with 0 changes state (0 becomes 1, 1 becomes 0) and keeps the new "
      "value; each bit written with 1 keeps its value (W0T). Needs a writable field.",
-     "field { sw = rw; hw = r; onwrite = wzt; } POL[3:0];"),
-    ("wclr", "any write clears the field",
-     "Any software write clears the whole field to 0, whatever data is written (WC). Needs a "
-     "writable field.",
-     "field { sw = rw; hw = w; onwrite = wclr; } HIST[15:0];"),
-    ("wset", "any write sets all bits of the field",
-     "Any software write sets every bit of the field to 1, whatever data is written (WS). "
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    onwrite = wzt;\n" "} POL[3:0];"),
+    ("wclr", "SW write → whole field cleared",
+     "any write clears the field",
+     "Any software write clears the whole field to 0, whatever data is written (WC). "
      "Needs a writable field.",
-     "field { sw = rw; hw = r; onwrite = wset; } ARM[0:0];"),
-    ("wuser", "writing has a user-defined side effect (see the description)",
-     "A software write has a side effect that is implemented by the user's own logic outside "
-     "the generated register block; the field description says what it is. Only allowed on a "
-     "field of an external register.",
-     "field { sw = w; hw = r; onwrite = wuser; } PUSH[31:0];"),
-    ("singlepulse", "write 1 to trigger; the bit clears itself and reads as 0",
-     "Writing 1 sets the bit for one clock cycle, then it clears itself, giving the hardware a "
-     "one-cycle pulse; the bit reads back as 0. The field must be 1 bit wide with reset 0.",
-     "field { sw = rw; hw = r; singlepulse; } SOFT_RST[0:0] = 0;"),
-    ("swwe", "writes take effect only while the write enable is high",
-     "Software writes change the field only while the write enable is 1; at other times they "
-     "are ignored. Reads are not affected. swwe; adds a hardware input that drives the enable; "
-     "swwe = <field or signal>; uses that 1-bit field or signal instead (shown after the "
-     "keyword).",
-     "field { sw = rw; hw = r; swwe = lock_ctrl.UNLOCK; } MODE[3:0];"),
-    ("swwel", "writes take effect only while the write enable is low",
-     "Software writes change the field only while the write enable is 0, for example while a "
-     "LOCK bit is clear; at other times they are ignored. Reads are not affected. swwel; adds "
-     "a hardware input; swwel = <field or signal>; uses that 1-bit field or signal instead.",
-     "field { sw = rw; hw = r; swwel = lock_ctrl.LOCK; } MODE[3:0];"),
-    ("swmod", "a software change of the field sends a pulse to the hardware",
-     "The hardware gets a one-cycle strobe whenever software changes the field: a write, or a "
-     "read that clears or sets it. What software reads or writes is not affected.",
-     "field { sw = rw; hw = r; swmod; } CMD[7:0];"),
-    ("swacc", "any software read or write sends a pulse to the hardware",
-     "The hardware gets a one-cycle strobe on every software read or write of the field, for "
-     "example to pop a FIFO or count accesses. What software sees is not affected.",
-     "field { sw = r; hw = w; swacc; } STATUS[7:0];"),
-    ("rd_swacc", "a software read sends a pulse to the hardware",
-     "The hardware gets a one-cycle strobe on every software read of the field, but not on "
-     "writes. A PeakRDL-regblock user-defined property: compile regblock_udps.rdl with the "
-     "design.",
-     "field { sw = r; hw = w; rd_swacc; } RX_DATA[31:0];"),
-    ("wr_swacc", "a software write sends a pulse to the hardware",
-     "The hardware gets a one-cycle strobe on every software write of the field, but not on "
-     "reads. A PeakRDL-regblock user-defined property: compile regblock_udps.rdl with the "
-     "design.",
-     "field { sw = w; hw = r; wr_swacc; } TX_DATA[31:0];"),
+     "field {\n" "    sw = rw;\n" "    hw = w;\n" "    onwrite = wclr;\n" "} HIST[15:0];"),
+    ("wset", "SW write → whole field set to all 1s",
+     "any write sets all bits of the field",
+     "Any software write sets every bit of the field to 1, whatever data is written (WS)."
+     " Needs a writable field.",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    onwrite = wset;\n" "} ARM[0:0];"),
+    ("wuser", "SW write → user logic outside the register block",
+     "writing has a user-defined side effect (see the description)",
+     "A software write has a side effect that is implemented by the user's own logic "
+     "outside the generated register block; the field description says what it is. Only "
+     "allowed on a field of an external register.",
+     "field {\n" "    sw = w;\n" "    hw = r;\n" "    onwrite = wuser;\n" "} PUSH[31:0];"),
+    ("singlepulse", "SW write of 1 → one-cycle pulse to HW, field back to 0",
+     "write 1 to trigger; the bit clears itself and reads as 0",
+     "Writing 1 sets the bit for one clock cycle, then it clears itself, giving the "
+     "hardware a one-cycle pulse; the bit reads back as 0. The field must be 1 bit wide "
+     "with reset 0.",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    singlepulse;\n" "} SOFT_RST[0:0] = 0;"),
+    ("swwe", "HW signal or another field → allows SW writes while 1",
+     "writes take effect only while the write enable is high",
+     "Software writes change the field only while the write enable is 1; at other times "
+     "they are ignored. Reads are not affected. swwe; adds a hardware input that drives "
+     "the enable; swwe = <field or signal>; uses that 1-bit field or signal instead "
+     "(shown after the keyword).",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    swwe = lock_ctrl.UNLOCK;\n" "} MODE[3:0];"),
+    ("swwel", "HW signal or another field → allows SW writes while 0",
+     "writes take effect only while the write enable is low",
+     "Software writes change the field only while the write enable is 0, for example "
+     "while a LOCK bit is clear; at other times they are ignored. Reads are not affected."
+     " swwel; adds a hardware input; swwel = <field or signal>; uses that 1-bit field or "
+     "signal instead.",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    swwel = lock_ctrl.LOCK;\n" "} MODE[3:0];"),
+    ("swmod", "SW write, or SW read with rclr/rset → one-cycle strobe to HW",
+     "a software change of the field sends a pulse to the hardware",
+     "The hardware gets a one-cycle strobe whenever software changes the field: a write, "
+     "or a read that clears or sets it. What software reads or writes is not affected.",
+     "field {\n" "    sw = rw;\n" "    hw = r;\n" "    swmod;\n" "} CMD[7:0];"),
+    ("swacc", "SW read or SW write → one-cycle strobe to HW",
+     "any software read or write sends a pulse to the hardware",
+     "The hardware gets a one-cycle strobe on every software read or write of the field, "
+     "for example to pop a FIFO or count accesses. What software sees is not affected.",
+     "field {\n" "    sw = r;\n" "    hw = w;\n" "    swacc;\n" "} STATUS[7:0];"),
+    ("rd_swacc", "SW read → one-cycle strobe to HW",
+     "a software read sends a pulse to the hardware",
+     "The hardware gets a one-cycle strobe on every software read of the field, but not "
+     "on writes. A PeakRDL-regblock user-defined property: compile regblock_udps.rdl with"
+     " the design.",
+     "field {\n" "    sw = r;\n" "    hw = w;\n" "    rd_swacc;\n" "} RX_DATA[31:0];"),
+    ("wr_swacc", "SW write → one-cycle strobe to HW",
+     "a software write sends a pulse to the hardware",
+     "The hardware gets a one-cycle strobe on every software write of the field, but not "
+     "on reads. A PeakRDL-regblock user-defined property: compile regblock_udps.rdl with "
+     "the design.",
+     "field {\n" "    sw = w;\n" "    hw = r;\n" "    wr_swacc;\n" "} TX_DATA[31:0];"),
 ]
-ACCESS_SHORT = {key: short for key, short, _, _ in ACCESS_KEYS}
+ACCESS_SHORT = {key: short for key, _, short, _, _ in ACCESS_KEYS}
 
 # boolean or reference properties shown after onread/onwrite, in this order
 ACCESS_PROPS = ["singlepulse", "swwe", "swwel", "swmod", "swacc", "rd_swacc", "wr_swacc"]
+
+
+# colours of the RDL examples in the access legend
+RDL_KEYWORD, RDL_PROP, RDL_VALUE = "#00008B", "#8B008B", "#006400"
+
+
+def rdl_markup(example):
+    """RDL example (one statement per line) as XPreformatted markup: "field {" and "}" dark
+    blue bold, property names dark magenta, values dark green, the instance name and bit
+    range black bold; indentation and line breaks are kept."""
+    def font(color, text, bold=False):
+        text = escape(text)
+        return '<font color="%s">%s</font>' % (color, "<b>%s</b>" % text if bold else text)
+
+    def assignment(left, right, left_markup):
+        # "left = right;" or "left;"
+        if right is None:
+            return left_markup(left) + ";"
+        return left_markup(left) + " = " + font(RDL_VALUE, right) + ";"
+
+    lines = []
+    for line in example.split("\n"):
+        indent, body = line[:len(line) - len(line.lstrip())], line.strip().rstrip(";")
+        left, _, right = body.partition(" = ")
+        if body == "field {":
+            lines.append(font(RDL_KEYWORD, "field {", bold=True))
+        elif body.startswith("} "):          # "} NAME[msb:lsb]" with an optional "= reset"
+            lines.append(font(RDL_KEYWORD, "}", bold=True) + " " + assignment(
+                left[2:], right or None, lambda t: "<b>%s</b>" % escape(t)))
+        else:                                # "prop = value", "prop" or "level intr"
+            lines.append(indent + assignment(left, right or None,
+                                             lambda t: font(RDL_PROP, t)))
+    return "\n".join(lines)
 
 
 def ref_text(value):
@@ -359,16 +417,19 @@ class PdfExporter:
             "onread, onwrite, singlepulse, swwe/swwel, swmod, swacc, rd_swacc, wr_swacc. A "
             "property given by a reference also shows the referenced field or signal, e.g. "
             "swwel = lock_ctrl.LOCK. Plain r (read-only), w (write-only) and rw (readable "
-            "and writable) are not explained. Every field table that uses a keyword below "
-            "ends with an Access key row that repeats its short description.", self.body)
-        rows = [["Keyword", "Description", "RDL example"]]
-        for key, short, extended, example in ACCESS_KEYS:
+            "and writable) are not explained. The Effect column says what triggers the "
+            "keyword (a software read or write, or a hardware signal) and what it changes. "
+            "Every field table that uses a keyword below ends with an Access key row that "
+            "repeats its short description.", self.body)
+        rows = [["Keyword", "Effect", "Description", "RDL example"]]
+        for key, effect, short, extended, example in ACCESS_KEYS:
             rows.append([Paragraph("<b>%s</b>" % key, self.cell),
+                         Paragraph(escape(effect), self.cell),
                          Paragraph("<b>%s</b><br/>%s" % (escape(short), escape(extended)),
                                    self.cell),
-                         Paragraph(escape(example), self.code_style)])
+                         XPreformatted(rdl_markup(example), self.code_style)])
         return [heading, Spacer(1, 6), intro, Spacer(1, 6),
-                self.table(rows, [0.9 * inch, None, 2.7 * inch])]
+                self.table(rows, [0.8 * inch, 1.5 * inch, None, 2.3 * inch])]
 
     def addr(self, node):
         return hx(node.absolute_address, self.digits)
@@ -525,7 +586,7 @@ class PdfExporter:
                          reset or "", Paragraph(text, self.cell)])
 
         # access key row: short descriptions of the keywords used, in legend order, then warnings
-        key = ["%s = %s" % (k, ACCESS_SHORT[k]) for k, _, _, _ in ACCESS_KEYS if k in used]
+        key = ["%s = %s" % (k, ACCESS_SHORT[k]) for k, _, _, _, _ in ACCESS_KEYS if k in used]
         lines = (["Access key: " + "; ".join(key)] if key else []) + warnings
         if lines:
             rows.append([Paragraph("<br/>".join(escape(t) for t in lines), self.key_style)]

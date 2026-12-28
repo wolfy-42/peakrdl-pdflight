@@ -54,9 +54,12 @@ class AccessTest(unittest.TestCase):
         legend = self.text.split("Access legend")
         self.assertGreaterEqual(len(legend), 3, "legend missing from contents or body")
         body = legend[2]
-        for key, short, _, example in ACCESS_KEYS:
+        for key, effect, short, _, example in ACCESS_KEYS:
             self.assertIn(key, body)
+            self.assertIn(effect, body)
             self.assertIn(short, body)
+            for statement in example.split("\n")[1:-1]:      # lines between "field {" and "}"
+                self.assertIn(statement.strip(), body)
 
     def test_access_text(self):
         for text in ["r, rclr", "r, rset", "rw, woclr", "rw, woset", "rw, wot", "rw, wzc",
